@@ -69,12 +69,48 @@ void Reef::file(bool save){
 }
 using namespace Gdiplus;
 const DWORD bg=0xff111b23,rail=0xff15222c,panel=0xff192a35,muted=0xff9fb2bf,ice=0xffeaf5f8,sea=0xff63e3c1,gold=0xffffb674,blue=0xff8bbaff,grid=0xff304451;
+
+// Keep the VST parameter order stable when moving controls.
+constexpr int panelLeft=14, columnWidth=138;
 #include "retro.h"
 int hit(int x,int y){
- if(x<230||x>=842)return -1;
- if(y>=141&&y<=238&&x>=235&&x<835)return 19+(x-235)/50;
- if(y>=255&&y<619)return order[((y-255)/91)*6+(x-230)/102];
+ if(x<panelLeft||x>=panelLeft+6*columnWidth)return -1;
+ if(y>=141&&y<=238&&x>=20&&x<836)return 19+(x-20)/68;
+ if(y>=255&&y<619)return order[((y-255)/91)*6+(x-panelLeft)/columnWidth];
  return -1;
+}
+static HMENU voiceMenu(int current){
+ HMENU menu=CreatePopupMenu();
+ if(!menu)return nullptr;
+ for(int group=0;group<6;group++){
+  HMENU sub=CreatePopupMenu();
+  if(!sub)continue;
+  bool selected=false;
+  for(int i=0;i<10;i++){
+   if(wcscmp(names[i],names[group]))continue;
+   wstring label=(i<9?L"0":L"")+to_wstring(i+1)+L"    "+sections[i];
+   if(current==i)selected=true;
+   AppendMenuW(sub,MF_STRING|(current==i?MF_CHECKED:0),101+i,label.c_str());
+  }
+  if(!AppendMenuW(menu,MF_POPUP|(selected?MF_CHECKED:0),reinterpret_cast<UINT_PTR>(sub),names[group]))DestroyMenu(sub);
+ }
+ AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
+ AppendMenuW(menu,MF_STRING|(current==10?MF_CHECKED:0),111,L"Init    /    Pure Sine");
+ AppendMenuW(menu,MF_STRING,112,L"Open .reef...");
+ AppendMenuW(menu,MF_STRING,113,L"Save As...");
+ return menu;
+}
+static void selectVoice(Reef* r,HWND w){
+ HMENU menu=voiceMenu(r->source());
+ if(!menu)return;
+ POINT p={LONG(19*r->zoom),LONG(108*r->zoom)};
+ ClientToScreen(w,&p);
+ UINT id=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_NONOTIFY|TPM_LEFTALIGN|TPM_RIGHTBUTTON,p.x,p.y,0,w,nullptr);
+ DestroyMenu(menu);
+ if(!IsWindow(w)||reinterpret_cast<Reef*>(GetWindowLongPtrW(w,GWLP_USERDATA))!=r)return;
+ if(id>=101&&id<=111)r->apply(int(id)-101);
+ if(id==112||id==113)r->file(id==113);
+ InvalidateRect(w,nullptr,FALSE);
 }
 LRESULT CALLBACK windsProc(HWND w,UINT msg,WPARAM wp,LPARAM lp){
  auto r=reinterpret_cast<Reef*>(GetWindowLongPtrW(w,GWLP_USERDATA));
@@ -86,7 +122,12 @@ LRESULT CALLBACK windsProc(HWND w,UINT msg,WPARAM wp,LPARAM lp){
  case WM_PAINT:{PAINTSTRUCT ps;auto dc=BeginPaint(w,&ps);r->paint(dc);EndPaint(w,&ps);return 0;}
  case WM_LBUTTONDBLCLK:
  case WM_LBUTTONDOWN:{
-  if(x<211&&y>=94&&y<545){r->apply((y-94)/41);return 0;}
+  if(y>=61&&y<109&&x>=14&&x<611){
+   if(x>=127&&x<167)r->apply((r->source()+10)%11);
+   else if(x>=171&&x<211)r->apply((r->source()+1)%11);
+   else selectVoice(r,w);
+   InvalidateRect(w,nullptr,FALSE);return 0;
+  }
   if(y>=71&&y<102&&x>=621&&x<=843){
    if(x<681)r->apply(10);else if(x>=689)r->file(x>=762);InvalidateRect(w,nullptr,FALSE);
    return 0;
@@ -119,7 +160,7 @@ bool Reef::openUI(HWND parent){
  GdiplusStartupInput startup;if(GdiplusStartup(&gdip,&startup,nullptr)!=Ok)return false;
  WNDCLASSEXW cls={};cls.cbSize=sizeof(cls);cls.style=CS_DBLCLKS;cls.lpfnWndProc=windsProc;
  GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS|GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,reinterpret_cast<LPCWSTR>(windsProc),&cls.hInstance);
- cls.hCursor=LoadCursor(nullptr,IDC_ARROW);cls.lpszClassName=L"ReefWinds400Editor";RegisterClassExW(&cls);
+ cls.hCursor=LoadCursor(nullptr,IDC_ARROW);cls.lpszClassName=L"ReefWinds420Editor";RegisterClassExW(&cls);
  wnd=CreateWindowExW(0,cls.lpszClassName,L"Reef Winds",WS_CHILD|WS_CLIPSIBLINGS,0,0,area.right,area.bottom,parent,nullptr,cls.hInstance,nullptr);
  if(!wnd){closeUI();return false;}
  SetWindowLongPtrW(wnd,GWLP_USERDATA,reinterpret_cast<LONG_PTR>(this));
@@ -127,7 +168,5 @@ bool Reef::openUI(HWND parent){
 }
 void Reef::closeUI(){
  if(wnd){KillTimer(wnd,1);DestroyWindow(wnd);wnd=nullptr;}
- if(gdip){HINSTANCE h=nullptr;GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS|GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,reinterpret_cast<LPCWSTR>(windsProc),&h);UnregisterClassW(L"ReefWinds400Editor",h);GdiplusShutdown(gdip);gdip=0;}
+ if(gdip){HINSTANCE h=nullptr;GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS|GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,reinterpret_cast<LPCWSTR>(windsProc),&h);UnregisterClassW(L"ReefWinds420Editor",h);GdiplusShutdown(gdip);gdip=0;}
 }
-
-

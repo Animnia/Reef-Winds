@@ -26,7 +26,7 @@ struct FX{
  void(*set)(FX*,int,float); float(*get)(FX*,int);
  int programs=1,params=37,inputs=0,outputs=2,flags=1|16|256;
  I res1=0,res2=0;int delay=0,q1=0,q2=0;float ratio=1;
- void *object=nullptr,*user=nullptr;int id=0x52665734,version=4100;
+ void *object=nullptr,*user=nullptr;int id=0x52665734,version=4200;
  Process run;void *dbl=nullptr;char future[56]={};
 };
 static_assert(sizeof(FX)==192);
@@ -189,7 +189,7 @@ I dispatch(FX*fx,int op,int i,I v,void* ptr,float f){
  case 35:return 2;
  case 45:case 48:return str(effect);
  case 47:return str("EWI Workshop");
- case 49:return 4100;
+ case 49:return 4200;
  case 51:return ptr&&(!strcmp((char*)ptr,"receiveVstEvents")||!strcmp((char*)ptr,"receiveVstMidiEvent"));
  case 52:return I(a->sr*4);
  case 58:return 2400;

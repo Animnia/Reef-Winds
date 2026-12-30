@@ -16,5 +16,9 @@ try {
         if ($LASTEXITCODE) { throw 'Test build failed' }
         & ./build/test.exe
         if ($LASTEXITCODE) { throw 'Gate regression failed' }
+        & $compiler @flags -o build/menu.exe tests/menu.cpp @libs
+        if ($LASTEXITCODE) { throw 'Menu test build failed' }
+        & ./build/menu.exe
+        if ($LASTEXITCODE) { throw 'Menu regression failed' }
     }
 } finally { Pop-Location }
