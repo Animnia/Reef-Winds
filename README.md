@@ -16,6 +16,10 @@ Reef Winds 是为电吹管设计的单音乐器。吹一个长音，逐渐加大
 2. Add **Reef Winds 4** as a generator. Enable **EWI-USB** in FL Studio and set its input port and the wrapper input port to **21**. This direct USB route carries notes and breath (CC2). Bite uses CC1 and the thumb plates use pitch bend.
 3. Click **PRESETS** or the voice name and choose a song, then a voice. Drag to edit, hold Shift for finer adjustments, or double-click to reset one value. Use **SAVE AS** to keep a .reef preset before switching voices.
 
+## Design a voice from a recording
+
+Give your AI agent the [English preset design guide](docs/Reef-Winds-GPT.md) and a recording of the sound you want to play. The guide shows how to identify the lead, measure how its harmonics respond to breath, and test a new `.reef` preset with the Windows plugin. All Python examples are included in the Markdown file.
+
 ## Build and test
 
 Use 64-bit Windows, PowerShell and a MinGW-w64 x86_64 g++ compiler with C++17 support. From the repository root run
